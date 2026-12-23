@@ -1,5 +1,5 @@
 {
-  description = "Neovim 0.12 flake with support for my personal configuration";
+  description = "Neovim 0.13 flake with support for my personal configuration";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
