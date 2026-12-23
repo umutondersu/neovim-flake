@@ -35,8 +35,24 @@ jobs:
           version=$(nix eval --raw "github:nixos/nixpkgs/${rev}#neovim-unwrapped.version")
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
+      - name: Check update policy
+        id: policy
+        env:
+          BEFORE: ${{ steps.before.outputs.version }}
+          AFTER: ${{ steps.after.outputs.version }}
+        run: |
+          allowed=false
+          if [[ "$BEFORE" == "$AFTER" ]]; then
+            echo "No neovim version change."
+          elif [[ "$(echo "$BEFORE" | cut -d. -f1-2)" != "$(echo "$AFTER" | cut -d. -f1-2)" ]]; then
+            echo "::notice::Skipping neovim v${AFTER}: major/minor changed from v${BEFORE}. Update manually if desired."
+          else
+            allowed=true
+          fi
+          echo "allowed=${allowed}" >> "$GITHUB_OUTPUT"
+
       - name: Commit and push if neovim version changed
-        if: steps.before.outputs.version != steps.after.outputs.version
+        if: steps.policy.outputs.allowed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -45,7 +61,7 @@ jobs:
           git push
 
       - name: Create release if neovim version changed
-        if: steps.before.outputs.version != steps.after.outputs.version
+        if: steps.policy.outputs.allowed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
